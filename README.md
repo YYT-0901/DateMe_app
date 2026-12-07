@@ -78,11 +78,19 @@ npm run build:mobile
   2. 在 Firebase 项目设置 →「服务账号」生成私钥 JSON，放到 `DateMe_backend/.local/firebase-service-account.json`，并在 `DateMe_backend/.env` 配置 `FCM_CREDENTIALS_FILE=.local/firebase-service-account.json`。
   3. 对后端数据库执行迁移 0008（`go run ./cmd/dateme -migrate`），重新构建安装 App（`npm run build:mobile` + Android Studio / Gradle）并重启后端即可。未放置 `google-services.json` 时 App 仍可正常构建并通过 WebSocket + 原生本地通知运行。
 
+## GitHub Release 自动打包发布
+
+推送 `v*` 标签（如 `v1.0.0`）会自动触发 `.github/workflows/release-android.yml` 编译 Android APK 并创建 GitHub Release 供用户直接下载：
+
+- 默认后端地址为 `http://8.152.103.207:8888`（可在仓库 Variables/Secrets 设置 `VITE_API_BASE_URL` 覆盖，或由用户在 App 内修改）。
+- 如需让云端构建的 APK 内置 FCM 推送，可在仓库 Secrets 添加 `GOOGLE_SERVICES_JSON`（填入 `google-services.json` 原文或 Base64）。
+- 如需使用固定正式签名证书支持后续无缝覆盖升级，可在仓库 Secrets 添加 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
+
 ## 上架 App Store / Google Play 前检查清单
 
 在提交正式商店审核前，请完成以下事项（无法在纯 Windows 环境中替代）：
 
-1. **应用图标与启动页**：准备 1024×1024 图标与 2732×2732 启动页源图后运行 `npx @capacitor/assets generate`。
+1. **应用图标与启动页**：已生成全套像素风图标与启动页，如需替换可更新资源并同步。
 2. **账号删除合规（Apple 5.1.1(v) / Google Play 要求）**：由于 DateMe 支持应用内注册账号，正式上架前需先在 `DateMe_backend` 补充完整的「注销/删除账号」接口并在「我的 -> 账号」中接入。
 3. **iOS 隐私清单与签名**：在 Xcode 中配置 Team / Bundle ID，添加并核对 `PrivacyInfo.xcprivacy`，归档前确认 `Info.plist` 中 `ITSAppUsesNonExemptEncryption` 为 `false`。
 4. **Android 签名与商店政策**：配置 Release keystore 生成 `.aab`，验证 Android 15/16 真机 Edge-to-Edge 安全区与 16 KB 页大小对齐；个人 Google Play 开发者账号需先完成 12 人 × 14 天封闭测试。

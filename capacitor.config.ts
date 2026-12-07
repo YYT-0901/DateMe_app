@@ -31,7 +31,7 @@ const config: CapacitorConfig = {
     },
     SplashScreen: {
       launchAutoHide: false,
-      backgroundColor: '#252e3d',
+      backgroundColor: '#fcf5ed',
       showSpinner: false,
     },
     Keyboard: {

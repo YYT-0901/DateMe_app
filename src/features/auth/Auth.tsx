@@ -2,13 +2,13 @@ import {
   CalendarDays,
   Eye,
   EyeOff,
-  Heart,
   KeyRound,
   LockKeyhole,
   Server,
   UsersRound,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import logoUrl from '../../assets/logo.png'
 import { ApiError, request } from '../../api/client'
 import { getServerUrl, isNativeApp, needsServerUrl } from '../../api/server'
 import { ServerConfigSheet } from '../../components/ServerConfigSheet'
@@ -224,8 +224,7 @@ export function Auth({
       <main className="mobile-main auth-main">
         <section className="auth-hero">
           <div className="auth-emblem" aria-hidden="true">
-            <CalendarDays size={22} />
-            <Heart size={14} fill="currentColor" className="auth-emblem-heart" />
+            <img src={logoUrl} alt="" className="auth-emblem-img" />
           </div>
           <h1>
             {t.auth.headlineLine1}

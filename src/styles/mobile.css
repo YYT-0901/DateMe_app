@@ -140,21 +140,26 @@ code.selectable {
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
-  background: linear-gradient(145deg, var(--coral-300), var(--coral-500));
-  color: var(--slate-950);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%);
+  flex-shrink: 0;
 }
 
 .brand--compact .brand-mark {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .brand-name {
@@ -943,23 +948,19 @@ code.selectable {
 }
 
 .auth-emblem {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: var(--slate-950);
-  color: var(--cream-50);
+  width: 68px;
+  height: 68px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  box-shadow: 0 6px 16px rgb(37 46 61 / 20%);
+  filter: drop-shadow(0 6px 14px rgb(96 32 48 / 18%));
 }
 
-.auth-emblem-heart {
-  position: absolute;
-  bottom: 7px;
-  right: 7px;
-  color: var(--coral-300);
+.auth-emblem-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .auth-hero h1 {

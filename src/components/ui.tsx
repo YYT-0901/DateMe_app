@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { CalendarDays, Globe, X } from 'lucide-react'
+import { Globe, X } from 'lucide-react'
 import {
   forwardRef,
   useId,
@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
+import logoUrl from '../assets/logo.png'
 import { statusLabel } from '../lib/copy'
 import { useI18n } from '../lib/i18n'
 import { hapticSelection } from '../native/platform'
@@ -27,7 +28,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <span className={`brand${compact ? ' brand--compact' : ''}`}>
       <span className="brand-mark" aria-hidden="true">
-        <CalendarDays size={compact ? 16 : 18} strokeWidth={2.2} />
+        <img src={logoUrl} alt="" className="brand-logo" />
       </span>
       <span className="brand-name">DateMe</span>
     </span>
