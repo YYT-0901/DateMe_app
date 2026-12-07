@@ -1,0 +1,68 @@
+:root {
+  /* Safe-area & keyboard variables (Capacitor 8 SystemBars + env fallback) */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --kb-height: 0px;
+
+  /* DateMe Palette */
+  --slate-950: #252e3d;
+  --slate-800: #414e63;
+  --slate-700: #4d5d75;
+  --slate-600: #637792;
+  --slate-500: #8193ad;
+  --slate-200: #d6dfec;
+  --cream-50: #fffdf5;
+  --cream-100: #f7f3dd;
+  --cream-200: #eee8ce;
+  --cream-300: #d5ccb1;
+  --gold-100: #fff0b7;
+  --gold-300: #fae18b;
+  --gold-800: #6d470d;
+  --coral-100: #fce5dc;
+  --coral-300: #f4a68b;
+  --coral-400: #ef8f70;
+  --coral-500: #e37655;
+  --coral-900: #562b25;
+  --green-100: #dce8cb;
+  --green-700: #3d6334;
+  --green-800: #2c4627;
+  --blue-100: #dce7f7;
+  --blue-700: #255894;
+  --red-100: #f6dad1;
+  --red-700: #a43733;
+  --red-800: #812e2b;
+
+  /* Semantic roles */
+  --bg: var(--cream-100);
+  --surface: var(--cream-50);
+  --surface-muted: var(--cream-200);
+  --nav-bg: var(--slate-950);
+  --ink: var(--slate-950);
+  --muted: #56647a;
+  --border: rgb(37 46 61 / 14%);
+  --border-strong: rgb(37 46 61 / 24%);
+  --primary: var(--coral-400);
+  --primary-press: var(--coral-500);
+  --scrim: rgb(20 26 38 / 58%);
+
+  /* Layout metrics */
+  --header-height: 54px;
+  --tabbar-height: 60px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-body: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei UI', 'Noto Sans SC', system-ui, sans-serif;
+  --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+
+  /* Shadows */
+  --card-shadow: 0 2px 8px rgb(37 46 61 / 6%), 0 1px 0 rgb(37 46 61 / 8%);
+  --fab-shadow: 0 8px 20px rgb(37 46 61 / 26%), 0 2px 6px rgb(227 118 85 / 32%);
+  --sheet-shadow: 0 -8px 30px rgb(20 26 38 / 26%);
+}
