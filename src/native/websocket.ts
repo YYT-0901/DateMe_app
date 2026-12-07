@@ -11,6 +11,7 @@ export interface NativeWebSocketPluginInterface {
   send(options: { data: string }): Promise<void>
   disconnect(): Promise<void>
   consumePendingTap(): Promise<{ tap?: NotificationTapPayload }>
+  isFirebaseConfigured(): Promise<{ configured: boolean }>
   addListener(eventName: 'open', listenerFunc: (event: NativeWSOpenEvent) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'message', listenerFunc: (event: NativeWSMessageEvent) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'close', listenerFunc: (event: NativeWSCloseEvent) => void): Promise<PluginListenerHandle>

@@ -41,6 +41,9 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       iconColor: '#252e3d',
     },
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
     CapacitorHttp: {
       enabled: true,
     },

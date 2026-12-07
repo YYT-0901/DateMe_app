@@ -69,6 +69,13 @@ import {
   registerHardwareBackButton,
   subscribeAppResume,
 } from '../native/platform'
+import {
+  getCachedPushToken,
+  getPushPlatform,
+  initPushNotifications,
+  registerPushDevice,
+  syncPushTokenWithBackend,
+} from '../native/push'
 import { hasNativeWebSocket, NativeWebSocket } from '../native/websocket'
 import { useWorkspace } from './useWorkspace'
 
@@ -196,9 +203,20 @@ function SignedIn({ workspace, state }: { workspace: ReturnType<typeof useWorksp
   const stateRef = useRef(state)
   const previousLocale = useRef(locale)
   const promptedViewerRef = useRef('')
+  const uploadedPushKeyRef = useRef('')
+  const seenAlertIdsRef = useRef<string[]>([])
 
   workspaceRef.current = workspace
   stateRef.current = state
+
+  const rememberAlertId = (id?: string) => {
+    if (!id) return true
+    const list = seenAlertIdsRef.current
+    if (list.includes(id)) return false
+    list.push(id)
+    if (list.length > 200) list.shift()
+    return true
+  }
 
   const {
     action,
@@ -286,7 +304,36 @@ function SignedIn({ workspace, state }: { workspace: ReturnType<typeof useWorksp
     const cleanupLocal = initSystemNotifications((payload) => {
       openNotificationTargetRef.current(payload)
     }, locale)
-    if (!hasNativeWebSocket()) return cleanupLocal
+    const cleanupPush = initPushNotifications({
+      onToken: (token, platform) => {
+        const viewer = stateRef.current.viewer
+        const csrf = stateRef.current.csrf
+        const key = `${viewer}:${platform}:${token}`
+        if (!csrf || uploadedPushKeyRef.current === key) return
+        void syncPushTokenWithBackend(token, platform, csrf).then((ok) => {
+          if (ok) uploadedPushKeyRef.current = key
+        })
+      },
+      onForegroundMessage: (event) => {
+        void workspaceRef.current.syncRealtime(event.scopes, event.bookingId)
+        if (
+          stateRef.current.notificationsEnabled.system &&
+          rememberAlertId(event.id)
+        ) {
+          hapticNotification('success')
+          setLiveAlert(event)
+        }
+      },
+      onTap: (payload) => {
+        openNotificationTargetRef.current(payload)
+      },
+    })
+    if (!hasNativeWebSocket()) {
+      return () => {
+        cleanupLocal()
+        cleanupPush()
+      }
+    }
     let active = true
     void NativeWebSocket.consumePendingTap()
       .then(({ tap }) => {
@@ -299,9 +346,26 @@ function SignedIn({ workspace, state }: { workspace: ReturnType<typeof useWorksp
     return () => {
       active = false
       cleanupLocal()
+      cleanupPush()
       void tapHandle.then((handle) => handle.remove()).catch(() => undefined)
     }
   }, [locale])
+
+  // Register FCM token with backend whenever system notifications are enabled.
+  useEffect(() => {
+    if (!online || !state.csrf || !state.notificationsEnabled.system) return
+    void registerPushDevice(locale)
+    const cached = getCachedPushToken()
+    const platform = getPushPlatform()
+    if (cached && platform) {
+      const key = `${state.viewer}:${platform}:${cached}`
+      if (uploadedPushKeyRef.current !== key) {
+        void syncPushTokenWithBackend(cached, platform, state.csrf).then((ok) => {
+          if (ok) uploadedPushKeyRef.current = key
+        })
+      }
+    }
+  }, [online, state.viewer, Boolean(state.csrf), state.notificationsEnabled.system, locale])
 
   // Real-time WebSocket connection (replaces 30s browser polling in the app).
   useEffect(() => {
@@ -312,6 +376,7 @@ function SignedIn({ workspace, state }: { workspace: ReturnType<typeof useWorksp
       onEvent: (event, handledByNative) => {
         void workspaceRef.current.syncRealtime(event.scopes, event.bookingId)
         if (event.type === 'notification' && event.notify && stateRef.current.notificationsEnabled.system) {
+          if (!rememberAlertId(event.id)) return
           if (!isAppInForeground()) {
             if (!handledByNative) {
               void showSystemNotification(event, (payload) => openNotificationTargetRef.current(payload))

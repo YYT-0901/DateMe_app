@@ -26,6 +26,7 @@ import {
   hideSplashScreen,
   subscribeNetworkStatus,
 } from '../native/platform'
+import { unregisterPushDevice } from '../native/push'
 
 export type Action = (path: `/api/${string}`, body: object, success?: string, month?: string) => Promise<void>
 export type WorkspaceRoute = 'calendar' | 'bookings' | 'friends' | 'messages' | 'settings'
@@ -441,6 +442,9 @@ export function useWorkspace() {
     busy.current = true
     setWorking(true)
     try {
+      if (path === '/api/auth/logout') {
+        await unregisterPushDevice(session.csrf)
+      }
       await request(path, body, session.csrf)
       if (snapshot.current?.viewer !== session.viewer) return
       if (path === '/api/auth/logout') {

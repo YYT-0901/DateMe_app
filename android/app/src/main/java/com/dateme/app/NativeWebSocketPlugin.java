@@ -172,6 +172,19 @@ public class NativeWebSocketPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    @PluginMethod
+    public void isFirebaseConfigured(PluginCall call) {
+        Context context = getContext();
+        boolean configured = false;
+        if (context != null) {
+            int resId = context.getResources().getIdentifier("google_app_id", "string", context.getPackageName());
+            configured = resId != 0 && !context.getString(resId).trim().isEmpty();
+        }
+        JSObject ret = new JSObject();
+        ret.put("configured", configured);
+        call.resolve(ret);
+    }
+
     private void runConnection(int connId, URI uri, boolean secure) {
         Socket socket = null;
         String closeReason = "closed";
@@ -422,7 +435,11 @@ public class NativeWebSocketPlugin extends Plugin {
                     .setAutoCancel(true)
                     .setContentIntent(pendingIntent);
 
-            NotificationManagerCompat.from(context).notify(notifId, builder.build());
+            if (eventId != null && !eventId.isEmpty()) {
+                NotificationManagerCompat.from(context).notify(eventId, 0, builder.build());
+            } else {
+                NotificationManagerCompat.from(context).notify(notifId, builder.build());
+            }
             return true;
         } catch (Exception ex) {
             Log.w(TAG, "Native background notification failed: " + ex.getMessage());

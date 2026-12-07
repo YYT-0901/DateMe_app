@@ -73,6 +73,10 @@ npm run build:mobile
 
 - **登录方式**：邮箱密码登录、邮箱验证码登录、邮箱验证码注册均可在 iOS / Android 原生端直接工作。Web 重定向型 OIDC（`/api/auth/oidc/start`）依赖浏览器跳回 `PUBLIC_URL`，在原生 WebView 中已自动隐藏；若未来需支持原生 OAuth，需在后端补齐自定义 URL Scheme / Universal Links 回调。
 - **日历精灵（小历 / Cali）**：Web 预览下使用 SSE 流式输出（`Accept: text/event-stream`）；在原生端自动使用后端内置的 JSON 响应模式（`Accept: application/json`），避免 `CapacitorHttp` 缓冲阻塞。
+- **FCM 离线推送（Android 免费）**：已内置 `@capacitor/push-notifications` 与后端 FCM HTTP v1 接入。启用步骤：
+  1. 在 [Firebase Console](https://console.firebase.google.com/) 创建免费 Spark 项目，为 Android 应用（包名 `com.dateme.app`）下载 `google-services.json`，放入 `DateMe_app/android/app/google-services.json`（已被 `.gitignore` 忽略）。
+  2. 在 Firebase 项目设置 →「服务账号」生成私钥 JSON，放到 `DateMe_backend/.local/firebase-service-account.json`，并在 `DateMe_backend/.env` 配置 `FCM_CREDENTIALS_FILE=.local/firebase-service-account.json`。
+  3. 对后端数据库执行迁移 0008（`go run ./cmd/dateme -migrate`），重新构建安装 App（`npm run build:mobile` + Android Studio / Gradle）并重启后端即可。未放置 `google-services.json` 时 App 仍可正常构建并通过 WebSocket + 原生本地通知运行。
 
 ## 上架 App Store / Google Play 前检查清单
 
