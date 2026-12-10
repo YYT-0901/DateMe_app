@@ -71,7 +71,7 @@ npm run build:mobile
 
 ## 后端对接说明
 
-- **登录方式**：邮箱密码登录、邮箱验证码登录、邮箱验证码注册均可在 iOS / Android 原生端直接工作。Web 重定向型 OIDC（`/api/auth/oidc/start`）依赖浏览器跳回 `PUBLIC_URL`，在原生 WebView 中已自动隐藏；若未来需支持原生 OAuth，需在后端补齐自定义 URL Scheme / Universal Links 回调。
+- **登录方式**：邮箱密码登录、邮箱验证码登录、邮箱验证码注册及 OAuth/OIDC（如 Google）登录与注册均可在 iOS / Android 原生端直接工作。原生端通过 `@capacitor/browser`（Chrome Custom Tabs / `SFSafariViewController`）打开后端 `/api/auth/oidc/start?client=app&app_challenge=...`，授权完成后后端重定向回自定义深度链接 `dateme://auth/callback?ticket=...`，App 再携带本地随机 `verifier` 调用 `POST /api/auth/oidc/exchange` 换取会话 Cookie（新账号则进入设置昵称与密码的 `oidc-register` 步骤）。生产环境需为后端配置正式 HTTPS `PUBLIC_URL`，并在 OAuth 提供商后台登记 `${PUBLIC_URL}/api/auth/oidc/callback`。
 - **日历精灵（小历 / Cali）**：Web 预览下使用 SSE 流式输出（`Accept: text/event-stream`）；在原生端自动使用后端内置的 JSON 响应模式（`Accept: application/json`），避免 `CapacitorHttp` 缓冲阻塞。
 - **FCM 离线推送（Android 免费）**：已内置 `@capacitor/push-notifications` 与后端 FCM HTTP v1 接入。启用步骤：
   1. 在 [Firebase Console](https://console.firebase.google.com/) 创建免费 Spark 项目，为 Android 应用（包名 `com.dateme.app`）下载 `google-services.json`，放入 `DateMe_app/android/app/google-services.json`（已被 `.gitignore` 忽略）。

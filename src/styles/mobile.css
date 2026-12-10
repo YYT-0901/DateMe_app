@@ -1011,6 +1011,11 @@ code.selectable {
   font-size: 17px;
 }
 
+.oauth-button {
+  width: 100%;
+  justify-content: center;
+}
+
 .auth-divider {
   display: flex;
   align-items: center;

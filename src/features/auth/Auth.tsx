@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import logoUrl from '../../assets/logo.png'
 import { ApiError, request } from '../../api/client'
-import { getServerUrl, isNativeApp, needsServerUrl } from '../../api/server'
+import { getServerUrl, isNativeApp, needsServerUrl, resolveApiUrl } from '../../api/server'
 import { ServerConfigSheet } from '../../components/ServerConfigSheet'
 import {
   Brand,
@@ -25,6 +25,14 @@ import {
 import { errorMessage, InputError, invalidPasswordMessage } from '../../lib/copy'
 import { fieldValue, maxPasswordBytes, minRegistrationPasswordLength } from '../../lib/forms'
 import { useI18n } from '../../lib/i18n'
+import {
+  clearPendingOAuth,
+  closeNativeOAuthBrowser,
+  consumePendingOAuthVerifier,
+  startNativeOAuth,
+  subscribeNativeOAuth,
+  type NativeOAuthCallback,
+} from '../../native/oauth'
 
 type Mode = 'password' | 'code' | 'register' | 'oidc-register'
 type Challenge = { id: string; email: string; retryAt: number }
@@ -58,10 +66,12 @@ function PasswordInput(props: ComponentProps<'input'>) {
 
 export function Auth({
   authenticate,
+  completeSession,
   connectionError,
   retry,
 }: {
   authenticate: (path: `/api/auth/${string}`, body: object) => Promise<void>
+  completeSession: () => Promise<void>
   connectionError: string
   retry: () => void
 }) {
@@ -80,8 +90,12 @@ export function Auth({
   const [oidc, setOIDC] = useState<OIDCMethod | null>(null)
   const [oidcEmail, setOIDCEmail] = useState('')
   const [serverOpen, setServerOpen] = useState(() => needsServerUrl())
-  const [, setServerVersion] = useState(0)
+  const [serverVersion, setServerVersion] = useState(0)
   const emailInput = useRef<HTMLInputElement>(null)
+  const exchangingOAuth = useRef(false)
+  const browserDismissTimer = useRef<number | null>(null)
+  const completeSessionRef = useRef(completeSession)
+  completeSessionRef.current = completeSession
 
   const oidcRegistration = mode === 'oidc-register'
   const registering = mode === 'register' || oidcRegistration
@@ -99,15 +113,93 @@ export function Auth({
   }, [seconds > 0])
 
   useEffect(() => {
-    if (isNativeApp() || needsServerUrl()) return
+    if (needsServerUrl()) {
+      setOIDC(null)
+      return
+    }
     let active = true
+    setOIDC(null)
     void request<{ oidc: OIDCMethod | null }>('/api/auth/methods')
       .then((result) => {
         if (active) setOIDC(result.oidc)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) setOIDC(null)
+      })
     return () => {
       active = false
+    }
+  }, [serverVersion])
+
+  useEffect(() => {
+    if (!isNativeApp()) return
+    const handleCallback = (callback: NativeOAuthCallback) => {
+      if (browserDismissTimer.current !== null) {
+        window.clearTimeout(browserDismissTimer.current)
+        browserDismissTimer.current = null
+      }
+      void closeNativeOAuthBrowser()
+      if (callback.error) {
+        clearPendingOAuth()
+        exchangingOAuth.current = false
+        setBusy(false)
+        setError(errorMessage(new ApiError(callback.error, 400)))
+        return
+      }
+      if (!callback.ticket) return
+      const verifier = consumePendingOAuthVerifier()
+      if (!verifier) {
+        exchangingOAuth.current = false
+        setBusy(false)
+        setError(errorMessage(new ApiError('oauth_failed', 400)))
+        return
+      }
+      exchangingOAuth.current = true
+      setBusy(true)
+      setError('')
+      void (async () => {
+        try {
+          const result = await request<{ ok: boolean; step: 'signed_in' | 'oidc_registration'; email?: string }>(
+            '/api/auth/oidc/exchange',
+            { ticket: callback.ticket, verifier },
+          )
+          if (result.step === 'oidc_registration') {
+            setOIDCEmail(result.email ?? '')
+            setMode('oidc-register')
+            setCode('')
+            setError('')
+            return
+          }
+          await completeSessionRef.current()
+        } catch (failure) {
+          setError(errorMessage(failure))
+        } finally {
+          exchangingOAuth.current = false
+          setBusy(false)
+        }
+      })()
+    }
+
+    const unsubscribe = subscribeNativeOAuth({
+      onCallback: handleCallback,
+      onBrowserFinished: () => {
+        if (browserDismissTimer.current !== null) {
+          window.clearTimeout(browserDismissTimer.current)
+        }
+        browserDismissTimer.current = window.setTimeout(() => {
+          browserDismissTimer.current = null
+          if (!exchangingOAuth.current) {
+            setBusy(false)
+          }
+        }, 600)
+      },
+    })
+    return () => {
+      unsubscribe()
+      if (browserDismissTimer.current !== null) {
+        window.clearTimeout(browserDismissTimer.current)
+        browserDismissTimer.current = null
+      }
     }
   }, [])
 
@@ -120,7 +212,7 @@ export function Auth({
   }, [])
 
   useEffect(() => {
-    if (!oidcRegistration) return
+    if (!oidcRegistration || oidcEmail) return
     let active = true
     void request<{ email: string }>('/api/auth/oidc/register')
       .then(({ email: verified }) => {
@@ -132,14 +224,33 @@ export function Auth({
     return () => {
       active = false
     }
-  }, [oidcRegistration])
+  }, [oidcRegistration, oidcEmail])
 
   function switchMode(next: Mode) {
-    if (oidcRegistration) removeAuthParam('auth_step')
+    if (oidcRegistration) {
+      removeAuthParam('auth_step')
+      setOIDCEmail('')
+    }
     setMode(next)
     setCode('')
     setError('')
     setClock(Date.now())
+  }
+
+  async function beginOIDC(method: OIDCMethod) {
+    setBusy(true)
+    setError('')
+    if (!isNativeApp()) {
+      location.assign(resolveApiUrl(method.start))
+      return
+    }
+    try {
+      await startNativeOAuth(method.start)
+    } catch (failure) {
+      clearPendingOAuth()
+      setBusy(false)
+      setError(errorMessage(failure))
+    }
   }
 
   async function run(operation: () => Promise<void>) {
@@ -281,21 +392,24 @@ export function Auth({
           {!missingServer && connectionError && (
             <Notice error>
               <span>{connectionError}</span>
-              <Button variant="quiet" onClick={retry}>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setServerVersion((v) => v + 1)
+                  retry()
+                }}
+              >
                 {t.auth.retryConnection}
               </Button>
             </Notice>
           )}
 
-          {!oidcRegistration && !isNativeApp() && oidc && (
+          {!oidcRegistration && oidc && (
             <>
               <Button
-                className="oauth-button"
+                className="oauth-button btn--block"
                 disabled={busy}
-                onClick={() => {
-                  setBusy(true)
-                  location.assign(oidc.start)
-                }}
+                onClick={() => void beginOIDC(oidc)}
               >
                 <KeyRound size={17} aria-hidden="true" />
                 {t.auth.oidcContinue(oidc.name, registering)}
@@ -380,6 +494,14 @@ export function Auth({
                 onClick={() => switchMode(mode === 'password' ? 'code' : 'password')}
               >
                 {mode === 'password' ? t.auth.useCodeLogin : t.auth.usePasswordLogin}
+              </Button>
+            </div>
+          )}
+
+          {oidcRegistration && (
+            <div className="auth-alt">
+              <Button variant="quiet" disabled={busy} onClick={() => switchMode('password')}>
+                {t.auth.backToLogin}
               </Button>
             </div>
           )}

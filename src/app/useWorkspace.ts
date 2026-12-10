@@ -466,10 +466,14 @@ export function useWorkspace() {
     }
   }
 
-  async function authenticate(path: `/api/auth/${string}`, body: object) {
-    await request(path, body)
+  async function completeSession() {
     if (!(await refreshHome())) throw new InputError(messagesFor().app.sessionFailed)
     hapticNotification('success')
+  }
+
+  async function authenticate(path: `/api/auth/${string}`, body: object) {
+    await request(path, body)
+    await completeSession()
   }
 
   const syncRealtime = useCallback(
@@ -512,6 +516,7 @@ export function useWorkspace() {
     loadSettings,
     setActive,
     authenticate,
+    completeSession,
     action,
     syncRealtime,
     clear,
