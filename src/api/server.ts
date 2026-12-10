@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 
 const SERVER_URL_KEY = 'dateme_server_url'
-const DEFAULT_NATIVE_SERVER_URL = 'http://8.152.103.207:8888'
+const DEFAULT_NATIVE_SERVER_URL = 'http://changstudio.top'
 const envBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 export function isNativeApp(): boolean {

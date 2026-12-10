@@ -82,7 +82,7 @@ npm run build:mobile
 
 推送 `v*` 标签（如 `v1.0.0`）会自动触发 `.github/workflows/release-android.yml` 编译 Android APK 并创建 GitHub Release 供用户直接下载：
 
-- 默认后端地址为 `http://8.152.103.207:8888`（可在仓库 Variables/Secrets 设置 `VITE_API_BASE_URL` 覆盖，或由用户在 App 内修改）。
+- 默认后端地址为 `http://changstudio.top`（可在仓库 Variables/Secrets 设置 `VITE_API_BASE_URL` 覆盖，或由用户在 App 内修改）。
 - 如需让云端构建的 APK 内置 FCM 推送，可在仓库 Secrets 添加 `GOOGLE_SERVICES_JSON`（填入 `google-services.json` 原文或 Base64）。
 - 如需使用固定正式签名证书支持后续无缝覆盖升级，可在仓库 Secrets 添加 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 

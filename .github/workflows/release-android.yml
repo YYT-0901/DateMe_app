@@ -129,7 +129,7 @@ jobs:
 
             点击下方 Assets 中的 **`${{ steps.artifact.outputs.apk_name }}`** 即可直接下载并安装到 Android 手机。
 
-            - 默认服务端地址：`http://8.152.103.207:8888`（可在登录页或设置中随时修改）
+            - 默认服务端地址：`http://changstudio.top`（可在登录页或设置中随时修改）
             - FCM 推送配置：${{ steps.fcm.outputs.enabled == 'true' && '已内置 Firebase 配置' || '未配置 GitHub Secret `GOOGLE_SERVICES_JSON`（使用 WebSocket 实时通知）' }}
             - APK 签名：${{ steps.signing.outputs.custom == 'true' && '正式发布签名' || '默认测试签名（后续配置 Keystore Secret 可支持正式覆盖升级）' }}
           files: |
