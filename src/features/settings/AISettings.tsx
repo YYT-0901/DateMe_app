@@ -162,13 +162,14 @@ function CreateTokenSheet({
         error={operation.error}
         onSubmit={(data) =>
           void operation.run(async () => {
-            if (!verification.challenge) throw new InputError(t.ai.missingEmailCode)
+            const code = fieldValue(data, 'code').trim()
+            if (!verification.challenge && code.length !== 4) throw new InputError(t.ai.missingEmailCode)
             const result = await api<{ secret: string; token: AccessToken }>('/api/ai/tokens', {
               name: fieldValue(data, 'name').trim(),
               scopes,
               expires_in_days: Number(fieldValue(data, 'days')),
               challenge: verification.challenge,
-              code: fieldValue(data, 'code'),
+              code,
               acknowledged: data.has('acknowledged'),
             })
             hapticNotification('success')
@@ -225,7 +226,7 @@ function CreateTokenSheet({
             <input
               name="code"
               inputMode="numeric"
-              pattern="[0-9]{6}"
+              pattern="[0-9]{4,6}"
               maxLength={6}
               autoComplete="one-time-code"
               required

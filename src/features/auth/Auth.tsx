@@ -194,8 +194,9 @@ export function Auth({
       if (mode === 'password') {
         return authenticate('/api/auth/password', { email: normalizedEmail, password })
       }
-      if (!challenge) throw new InputError(t.auth.missingCode)
-      const verification = { email: normalizedEmail, challenge: challenge.id, code }
+      const trimmedCode = code.trim()
+      if (!challenge && trimmedCode.length !== 4) throw new InputError(t.auth.missingCode)
+      const verification = { email: normalizedEmail, challenge: challenge?.id ?? '', code: trimmedCode }
       if (mode === 'code') return authenticate('/api/auth/verify', verification)
       return authenticate('/api/auth/register', { ...verification, name, password })
     })
@@ -350,7 +351,7 @@ export function Auth({
                       value={code}
                       onChange={(event) => setCode(event.target.value)}
                       inputMode="numeric"
-                      pattern="[0-9]{6}"
+                      pattern="[0-9]{4,6}"
                       maxLength={6}
                       autoComplete="one-time-code"
                       required
