@@ -69,6 +69,7 @@ import {
   registerHardwareBackButton,
   subscribeAppResume,
 } from '../native/platform'
+import { initNativeOAuthListener } from '../native/oauth'
 import {
   getCachedPushToken,
   getPushPlatform,
@@ -1053,6 +1054,7 @@ export function App() {
   const workspace = useWorkspace()
 
   useEffect(() => {
+    initNativeOAuthListener()
     return initNativeShell()
   }, [])
 
@@ -1070,6 +1072,7 @@ export function App() {
   return (
     <Auth
       authenticate={workspace.authenticate}
+      completeSession={workspace.completeSession}
       connectionError={workspace.error}
       retry={() => void workspace.refresh()}
     />
